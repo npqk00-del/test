@@ -1,0 +1,1648 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>品質管理係タスク盤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style id="app-css">
+:root {
+  --ground: #e9eef3;
+  --surface: #ffffff;
+  --surface-2: #f3f7fa;
+  --line: #d5dee6;
+  --line-soft: #e6edf2;
+  --ink: #14212b;
+  --ink-2: #576874;
+  --ink-3: #7d8d99;
+  --accent: #1b5e7a;
+  --accent-ink: #ffffff;
+  --accent-soft: #e0edf2;
+  --critical: #b3392c;
+  --warn: #9c630f;
+  --ok: #2c7a5b;
+  --st-todo: #7d8d99;
+  --st-doing: #1b5e7a;
+  --st-review: #6b4f9e;
+  --st-hold: #a76a12;
+  --st-done: #2c7a5b;
+  --pr-urgent: #b3392c;
+  --pr-high: #c1600f;
+  --pr-normal: #1b5e7a;
+  --pr-low: #7d8d99;
+  --shadow: 0 1px 2px rgba(20, 33, 43, .05), 0 10px 28px rgba(20, 33, 43, .07);
+  --font-ui: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0d151b;
+    --surface: #151f27;
+    --surface-2: #1b2831;
+    --line: #2a3a45;
+    --line-soft: #223039;
+    --ink: #e2ebf1;
+    --ink-2: #93a5b1;
+    --ink-3: #748895;
+    --accent: #57a8c4;
+    --accent-ink: #06181f;
+    --accent-soft: #17303b;
+    --critical: #e2796a;
+    --warn: #d3a03f;
+    --ok: #5cbb92;
+    --st-todo: #7f929e;
+    --st-doing: #57a8c4;
+    --st-review: #a68ad6;
+    --st-hold: #d3a03f;
+    --st-done: #5cbb92;
+    --pr-urgent: #e2796a;
+    --pr-high: #e0954f;
+    --pr-normal: #57a8c4;
+    --pr-low: #7f929e;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 10px 28px rgba(0, 0, 0, .4);
+  }
+}
+
+:root[data-theme="dark"] {
+  --ground: #0d151b;
+  --surface: #151f27;
+  --surface-2: #1b2831;
+  --line: #2a3a45;
+  --line-soft: #223039;
+  --ink: #e2ebf1;
+  --ink-2: #93a5b1;
+  --ink-3: #748895;
+  --accent: #57a8c4;
+  --accent-ink: #06181f;
+  --accent-soft: #17303b;
+  --critical: #e2796a;
+  --warn: #d3a03f;
+  --ok: #5cbb92;
+  --st-todo: #7f929e;
+  --st-doing: #57a8c4;
+  --st-review: #a68ad6;
+  --st-hold: #d3a03f;
+  --st-done: #5cbb92;
+  --pr-urgent: #e2796a;
+  --pr-high: #e0954f;
+  --pr-normal: #57a8c4;
+  --pr-low: #7f929e;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 10px 28px rgba(0, 0, 0, .4);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.4; text-wrap: balance; }
+p { margin: 0; }
+ul, ol { margin: 0; padding: 0; }
+li { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- 上部バー */
+.topbar {
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+  padding: 12px 22px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.identity { display: flex; align-items: center; gap: 13px; min-width: 0; }
+
+.stamp {
+  flex: 0 0 auto;
+  width: 42px; height: 42px;
+  display: grid; place-items: center;
+  border: 2px solid var(--accent);
+  border-radius: 7px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-weight: 500; font-size: 15px; letter-spacing: .06em;
+}
+
+.identity h1 { font-size: 16px; letter-spacing: .04em; }
+.identity .sub { font-size: 11.5px; color: var(--ink-2); letter-spacing: .04em; }
+
+.topbar-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.operator { display: flex; align-items: center; gap: 7px; }
+.operator span { font-size: 10.5px; letter-spacing: .12em; color: var(--ink-3); text-transform: uppercase; }
+.operator input { width: 132px; }
+
+/* ------------------------------------------------------------------ 計器盤 */
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.gauge {
+  position: relative;
+  padding: 13px 20px 14px;
+  border-right: 1px solid var(--line-soft);
+  cursor: pointer;
+  background: none;
+  border-top: 0; border-bottom: 0; border-left: 0;
+  text-align: left;
+  transition: background .15s ease;
+}
+
+.gauge:last-child { border-right: 0; }
+.gauge:hover { background: var(--surface-2); }
+.gauge[aria-pressed="true"] { background: var(--accent-soft); }
+
+.gauge::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--gauge, var(--ink-3));
+}
+
+.gauge-label { font-size: 11px; letter-spacing: .09em; color: var(--ink-2); }
+.gauge-value {
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  font-size: 27px; font-weight: 500; line-height: 1.15; color: var(--gauge, var(--ink));
+}
+.gauge-note { font-size: 10.5px; color: var(--ink-3); letter-spacing: .04em; }
+
+/* -------------------------------------------------------------------- タブ */
+.tabs { display: flex; gap: 2px; padding: 0 18px; background: var(--surface); border-bottom: 1px solid var(--line); overflow-x: auto; }
+
+.tab {
+  padding: 10px 15px; border: 0; background: none; cursor: pointer;
+  color: var(--ink-2); font-weight: 500; font-size: 13.5px; letter-spacing: .03em;
+  border-bottom: 2px solid transparent; white-space: nowrap;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+
+main { padding: 20px 22px 60px; max-width: 1480px; margin: 0 auto; }
+.view { display: none; }
+.view.is-active { display: block; }
+
+/* ------------------------------------------------------------------ パネル */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+.panel > h2 { font-size: 12px; letter-spacing: .1em; color: var(--ink-2); padding-bottom: 9px; border-bottom: 1px solid var(--line-soft); margin-bottom: 13px; }
+.panel-grid { display: grid; gap: 15px; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); }
+.panel-wide { grid-column: 1 / -1; }
+
+.bars { display: flex; flex-direction: column; gap: 9px; }
+.bar { display: grid; grid-template-columns: 108px 1fr 34px; gap: 10px; align-items: center; font-size: 12.5px; }
+.bar-label { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 7px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; background: var(--accent); }
+.bar-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-2); }
+
+.duelist { display: flex; flex-direction: column; }
+.duerow {
+  display: flex; align-items: center; gap: 11px;
+  padding: 9px 4px; border-bottom: 1px solid var(--line-soft);
+  cursor: pointer; text-align: left; background: none; border-left: 0; border-right: 0; border-top: 0; width: 100%;
+}
+.duerow:last-child { border-bottom: 0; }
+.duerow:hover { background: var(--surface-2); }
+.duerow .t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duerow .c { flex: 0 0 auto; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+
+/* ------------------------------------------------------------------ 絞り込み */
+.filters {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 11px 13px; margin-bottom: 13px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+
+.control {
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--surface); color: var(--ink); font-size: 13px;
+}
+.control::placeholder { color: var(--ink-3); }
+#f-keyword { flex: 1 1 230px; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.count { font-size: 12px; color: var(--ink-2); margin-bottom: 7px; }
+.count b { font-family: var(--font-mono); font-weight: 500; color: var(--ink); }
+
+/* -------------------------------------------------------------------- 表 */
+.tablewrap { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; box-shadow: var(--shadow); }
+table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+th, td { padding: 9px 13px; text-align: left; border-bottom: 1px solid var(--line-soft); }
+thead th {
+  background: var(--surface-2); color: var(--ink-2);
+  font-size: 10.5px; font-weight: 500; letter-spacing: .1em;
+  cursor: pointer; user-select: none; position: sticky; top: 0; z-index: 1;
+}
+thead th:hover { color: var(--ink); }
+thead th .dir { color: var(--accent); }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--surface-2); }
+tbody tr:last-child td { border-bottom: 0; }
+td.c-title { white-space: normal; min-width: 250px; font-weight: 500; }
+td.c-code, td.c-due, td.c-prog { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+td.c-code { color: var(--ink-3); font-size: 12px; }
+.empty { padding: 34px 16px; text-align: center; color: var(--ink-3); font-size: 13px; }
+
+/* ------------------------------------------------------------------ 記号類 */
+.badge {
+  display: inline-block; padding: 1px 9px; border-radius: 3px;
+  font-size: 11px; font-weight: 500; letter-spacing: .04em; white-space: nowrap;
+  color: #fff; background: var(--ink-3);
+}
+.st-todo { background: var(--st-todo); } .st-doing { background: var(--st-doing); }
+.st-review { background: var(--st-review); } .st-hold { background: var(--st-hold); }
+.st-done { background: var(--st-done); }
+.pr-urgent { background: var(--pr-urgent); } .pr-high { background: var(--pr-high); }
+.pr-normal { background: var(--pr-normal); } .pr-low { background: var(--pr-low); }
+:root[data-theme="dark"] .badge, :root[data-theme="dark"] .stripe { color: #06181f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge { color: #06181f; } }
+
+.tag {
+  display: inline-block; margin: 0 4px 0 0; padding: 0 7px;
+  border: 1px solid var(--line); border-radius: 4px;
+  font-size: 11px; color: var(--ink-2); background: var(--surface-2);
+}
+.due { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.due-over { color: var(--critical); font-weight: 500; }
+.due-soon { color: var(--warn); font-weight: 500; }
+
+/* ---------------------------------------------------------------- カンバン */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(248px, 1fr); gap: 12px; overflow-x: auto; align-items: start; padding-bottom: 10px; }
+.col { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; min-height: 110px; }
+.col.over { border-color: var(--accent); background: var(--accent-soft); }
+.col-head { display: flex; align-items: center; gap: 8px; padding-bottom: 9px; margin-bottom: 9px; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; font-weight: 500; }
+.col-mark { width: 8px; height: 8px; border-radius: 2px; }
+.col-n { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+.card {
+  position: relative; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 7px; padding: 9px 11px 10px 13px; margin-bottom: 8px; cursor: grab;
+}
+.card::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--mark, var(--ink-3)); }
+.card:hover { border-color: var(--accent); }
+.card.drag { opacity: .4; }
+.card-code { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+.card-title { font-weight: 500; margin: 1px 0 7px; }
+.card-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11.5px; color: var(--ink-2); }
+.hint { font-size: 12px; color: var(--ink-3); margin-bottom: 10px; }
+
+/* ------------------------------------------------------------------ ボタン */
+.btn {
+  padding: 6px 14px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500;
+  cursor: pointer; text-decoration: none; display: inline-block;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: var(--accent); color: var(--accent-ink); filter: brightness(1.1); }
+.btn-danger { border-color: var(--critical); color: var(--critical); }
+.btn-danger:hover { background: var(--critical); color: #fff; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.iconbtn { border: 0; background: none; color: var(--ink-3); font-size: 19px; line-height: 1; cursor: pointer; padding: 0 5px; }
+.iconbtn:hover { color: var(--ink); }
+
+/* ---------------------------------------------------------------- モーダル */
+.modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; }
+.modal[hidden] { display: none; }
+.veil { position: absolute; inset: 0; background: rgba(10, 20, 27, .6); }
+.sheet {
+  position: relative; width: min(880px, 100%); max-height: 92vh;
+  display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .34); overflow: hidden;
+}
+.sheet-head { display: flex; align-items: center; gap: 12px; padding: 13px 18px; border-bottom: 1px solid var(--line); }
+.sheet-head h2 { font-size: 14.5px; flex: 1; min-width: 0; }
+.sheet-body { overflow-y: auto; padding: 18px; }
+
+.form { display: grid; gap: 13px; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field > span { font-size: 10.5px; letter-spacing: .1em; color: var(--ink-3); }
+.field .control { width: 100%; }
+.wide { grid-column: 1 / -1; }
+textarea.control { resize: vertical; line-height: 1.7; }
+.req { color: var(--critical); }
+.formfoot { display: flex; gap: 8px; align-items: center; padding-top: 13px; border-top: 1px solid var(--line-soft); }
+.grow { flex: 1; }
+
+.checks { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.checks li { display: flex; align-items: center; gap: 9px; padding: 5px 9px; background: var(--surface-2); border-radius: 6px; font-size: 13px; }
+.checks li.on span { text-decoration: line-through; color: var(--ink-3); }
+.checks li span { flex: 1; }
+.inline { display: flex; gap: 8px; flex-wrap: wrap; }
+.inline .control { flex: 1 1 160px; }
+
+.log { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.log h3 { font-size: 11px; letter-spacing: .1em; color: var(--ink-2); margin: 16px 0 9px; }
+.log h3:first-child { margin-top: 0; }
+.note { background: var(--surface-2); border-radius: 7px; padding: 8px 11px; margin-bottom: 7px; }
+.note-head { display: flex; gap: 9px; font-size: 11px; color: var(--ink-3); }
+.note-head b { color: var(--ink-2); font-weight: 500; }
+.note-body { white-space: pre-wrap; word-break: break-word; font-size: 13.5px; }
+.hist { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); }
+.hist li { display: flex; gap: 10px; }
+.hist time { flex: 0 0 auto; font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+
+.members { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.members li { display: flex; align-items: center; gap: 9px; padding: 7px 11px; background: var(--surface-2); border-radius: 7px; }
+.members .role { font-size: 11px; color: var(--ink-3); }
+.members .load { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); }
+.muted { color: var(--ink-2); font-size: 12.5px; }
+.steps { color: var(--ink-2); font-size: 13px; display: flex; flex-direction: column; gap: 7px; counter-reset: s; }
+.steps li { counter-increment: s; padding-left: 26px; position: relative; }
+.steps li::before {
+  content: counter(s); position: absolute; left: 0; top: 3px;
+  width: 18px; height: 18px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+  font-family: var(--font-mono); font-size: 10.5px; display: grid; place-items: center;
+}
+
+.mode {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 20px; border: 1px solid var(--line);
+  font-size: 11px; color: var(--ink-2); background: var(--surface-2);
+}
+.mode::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.mode.local::before { background: var(--warn); }
+.mode.ro::before { background: var(--critical); }
+
+.toast {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 90;
+  padding: 9px 19px; border-radius: 22px; background: var(--ink); color: var(--ground);
+  font-size: 13px; box-shadow: 0 10px 28px rgba(0, 0, 0, .3);
+}
+.toast[hidden] { display: none; }
+.toast.bad { background: var(--critical); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (max-width: 700px) {
+  main { padding: 15px 12px 44px; }
+  .topbar, .tabs { padding-left: 12px; padding-right: 12px; }
+  .board { grid-auto-flow: row; grid-auto-columns: auto; }
+  .gauge { padding: 11px 14px 12px; }
+}
+</style>
+</head>
+<body>
+<template id="app-shell">
+  <header class="topbar">
+    <div class="identity">
+      <div class="stamp">QC</div>
+      <div>
+        <h1>品質管理係 タスク盤</h1>
+        <p class="sub">検査・不適合・是正処置の進捗を係内で共有</p>
+      </div>
+    </div>
+    <div class="topbar-tools">
+      <span id="mode" class="mode">読み込み中</span>
+      <label class="operator">
+        <span>操作者</span>
+        <input id="operator" class="control" type="text" list="member-names" placeholder="氏名" autocomplete="off">
+      </label>
+      <button id="new-task" class="btn btn-primary" type="button">＋ 新規タスク</button>
+    </div>
+  </header>
+
+  <datalist id="member-names"></datalist>
+
+  <div id="gauges" class="gauges"></div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" data-view="board" role="tab" aria-selected="true">カンバン</button>
+    <button class="tab" data-view="list" role="tab" aria-selected="false">タスク一覧</button>
+    <button class="tab" data-view="chart" role="tab" aria-selected="false">集計</button>
+    <button class="tab" data-view="setup" role="tab" aria-selected="false">設定</button>
+  </nav>
+
+  <main>
+    <div id="filters" class="filters">
+      <input id="f-keyword" class="control" type="search" placeholder="キーワード（番号・件名・ロット・タグ）">
+      <select id="f-status" class="control"></select>
+      <select id="f-category" class="control"></select>
+      <select id="f-priority" class="control"></select>
+      <select id="f-assignee" class="control"></select>
+      <label class="toggle"><input id="f-overdue" type="checkbox"> 期限超過のみ</label>
+      <label class="toggle"><input id="f-mine" type="checkbox"> 自分の担当のみ</label>
+      <button id="f-reset" class="btn" type="button">条件クリア</button>
+    </div>
+
+    <section id="v-board" class="view is-active">
+      <p class="hint">カードを別の列にドラッグすると進捗が変わります。カードをクリックすると詳細が開きます。</p>
+      <div id="board" class="board"></div>
+    </section>
+
+    <section id="v-list" class="view">
+      <p id="list-count" class="count"></p>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="code">番号</th>
+              <th data-sort="title">件名</th>
+              <th data-sort="category">分類</th>
+              <th data-sort="priority">優先度</th>
+              <th data-sort="status">進捗</th>
+              <th data-sort="assignee">担当者</th>
+              <th data-sort="dueDate">期限</th>
+              <th>チェック</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="v-chart" class="view">
+      <div class="panel-grid">
+        <section class="panel"><h2>進捗別の件数</h2><div id="ch-status" class="bars"></div></section>
+        <section class="panel"><h2>分類別（未完了）</h2><div id="ch-category" class="bars"></div></section>
+        <section class="panel"><h2>担当者別の負荷（未完了）</h2><div id="ch-assignee" class="bars"></div></section>
+        <section class="panel panel-wide"><h2>期限が近い / 超過しているタスク</h2><div id="ch-due" class="duelist"></div></section>
+      </div>
+    </section>
+
+    <section id="v-setup" class="view">
+      <div class="panel-grid">
+        <section class="panel">
+          <h2>担当者マスタ</h2>
+          <form id="member-form" class="inline">
+            <input name="name" class="control" type="text" placeholder="氏名" required>
+            <input name="role" class="control" type="text" placeholder="役割（例: 検査担当）">
+            <button class="btn btn-primary" type="submit">追加</button>
+          </form>
+          <ul id="members" class="members"></ul>
+        </section>
+
+        <section class="panel">
+          <h2>データの取り出し</h2>
+          <p class="muted">月次報告や記録保管用に書き出せます。CSV は Excel でそのまま開けます。</p>
+          <div class="btn-row" style="margin-top:12px">
+            <button id="dl-csv" class="btn" type="button">CSV を書き出す</button>
+            <button id="dl-json" class="btn" type="button">バックアップ（JSON）</button>
+          </div>
+          <h2 style="margin-top:22px">はじめる前に</h2>
+          <p class="muted">サンプルが入ったままだと集計が実態と合いません。運用開始時に一度消してください。</p>
+          <div class="btn-row" style="margin-top:12px">
+            <button id="clear-all" class="btn btn-danger" type="button">サンプルを消して空にする</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>使い方</h2>
+          <ol class="steps">
+            <li>この担当者マスタに係のメンバーを登録します。</li>
+            <li>画面右上の「操作者」に自分の氏名を入れます。変更履歴に残ります。</li>
+            <li>「＋ 新規タスク」で検査・不適合・是正処置などを登録します。</li>
+            <li>カンバンでカードを動かして進捗を更新し、対応内容はコメントに残します。</li>
+          </ol>
+          <h2 style="margin-top:22px">保存先について</h2>
+          <p id="mode-note" class="muted"></p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal" hidden>
+    <div class="veil" data-close></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <h2 id="sheet-title">タスク</h2>
+        <button class="iconbtn" type="button" data-close aria-label="閉じる">×</button>
+      </div>
+      <div class="sheet-body">
+        <form id="task-form" class="form">
+          <label class="field wide"><span>件名 <b class="req">必須</b></span><input name="title" class="control" type="text" maxlength="200" required></label>
+          <label class="field"><span>分類</span><select name="category" class="control"></select></label>
+          <label class="field"><span>優先度</span><select name="priority" class="control"></select></label>
+          <label class="field"><span>進捗</span><select name="status" class="control"></select></label>
+          <label class="field"><span>担当者</span><input name="assignee" class="control" type="text" list="member-names" autocomplete="off"></label>
+          <label class="field"><span>期限</span><input name="dueDate" class="control" type="date"></label>
+          <label class="field"><span>製品・工程</span><input name="productCode" class="control" type="text" maxlength="200"></label>
+          <label class="field"><span>ロット番号</span><input name="lotNumber" class="control" type="text" maxlength="200"></label>
+          <label class="field"><span>タグ（カンマ区切り）</span><input name="tags" class="control" type="text"></label>
+          <label class="field wide"><span>詳細・処置内容</span><textarea name="description" class="control" rows="4" maxlength="4000"></textarea></label>
+          <div class="field wide">
+            <span>チェックリスト</span>
+            <ul id="checks" class="checks"></ul>
+            <div class="inline">
+              <input id="check-input" class="control" type="text" placeholder="項目を追加（例: 現品の隔離）">
+              <button id="check-add" class="btn" type="button">追加</button>
+            </div>
+          </div>
+          <div class="formfoot wide">
+            <button id="delete-task" class="btn btn-danger" type="button" hidden>削除</button>
+            <span class="grow"></span>
+            <button class="btn" type="button" data-close>キャンセル</button>
+            <button class="btn btn-primary" type="submit">保存</button>
+          </div>
+        </form>
+
+        <section id="log" class="log" hidden>
+          <h3>コメント</h3>
+          <div id="notes"></div>
+          <form id="note-form" class="inline" style="margin-top:8px">
+            <input name="body" class="control" type="text" placeholder="対応状況や申し送りを記録" required>
+            <button class="btn" type="submit">投稿</button>
+          </form>
+          <h3>変更履歴</h3>
+          <ul id="hist" class="hist"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+</template>
+
+<div id="root"></div>
+
+<script type="application/json" id="qc-data">{"seed":true}</script>
+<script id="app-js">
+(function () {
+  'use strict';
+
+  /* ======================================================= マスタ定義 */
+  var PAGE_TITLE = '品質管理係タスク盤';
+  var STATUSES = [
+    { id: 'todo', label: '未着手' },
+    { id: 'doing', label: '対応中' },
+    { id: 'review', label: '確認待ち' },
+    { id: 'hold', label: '保留' },
+    { id: 'done', label: '完了' }
+  ];
+  var PRIORITIES = [
+    { id: 'urgent', label: '緊急' },
+    { id: 'high', label: '高' },
+    { id: 'normal', label: '中' },
+    { id: 'low', label: '低' }
+  ];
+  var CATEGORIES = [
+    { id: 'inspection', label: '検査・試験' },
+    { id: 'nonconformity', label: '不適合処理' },
+    { id: 'capa', label: '是正・予防処置' },
+    { id: 'audit', label: '監査対応' },
+    { id: 'document', label: '文書・記録管理' },
+    { id: 'calibration', label: '計測器校正' },
+    { id: 'training', label: '教育訓練' },
+    { id: 'complaint', label: '苦情・クレーム対応' },
+    { id: 'improvement', label: '改善活動' },
+    { id: 'other', label: 'その他' }
+  ];
+  var OPEN = ['todo', 'doing', 'review', 'hold'];
+  var LOCAL_KEY = 'qc-task-board:data';
+  var USER_KEY = 'qc-task-board:user';
+  var VIEW_KEY = 'qc-task-board:view';
+
+  /* ======================================================= 小さな道具 */
+  var $ = function (sel) { return document.querySelector(sel); };
+  var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+  var labelOf = function (list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].label;
+    return id || '';
+  };
+  var rankOf = function (list, id) {
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return i;
+    return 99;
+  };
+  var uid = function () {
+    return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  };
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var today = function () {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  };
+  var shiftDate = function (days) {
+    var d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  };
+  var daysLeft = function (due) {
+    if (!due) return null;
+    return Math.round((new Date(due + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000);
+  };
+  var stamp = function (iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  };
+  var isOpen = function (t) { return OPEN.indexOf(t.status) !== -1; };
+  var isOverdue = function (t) { var n = daysLeft(t.dueDate); return isOpen(t) && n !== null && n < 0; };
+
+  var el = function (tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  var badge = function (list, id, prefix) {
+    return el('span', 'badge ' + prefix + '-' + id, labelOf(list, id));
+  };
+
+  var toastTimer = null;
+  function toast(message, bad) {
+    var node = $('#toast');
+    node.textContent = message;
+    node.classList.toggle('bad', !!bad);
+    node.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { node.hidden = true; }, 3200);
+  }
+
+  /* ======================================================= 状態 */
+  var state = { seq: 0, members: [], tasks: [] };
+  var mode = 'local';           // shared | local | readonly
+  var artifactApi = null;
+  var downloadsApi = null;
+  var view = 'board';
+  var sort = { key: 'dueDate', asc: true };
+  var editing = null;
+  var draftChecks = [];
+
+  function operator() {
+    var value = $('#operator').value.trim();
+    return value || '未記入';
+  }
+
+  /* ======================================================= サンプルデータ */
+  function sampleState() {
+    var members = [
+      { id: uid(), name: '佐藤 一郎', role: '係長' },
+      { id: uid(), name: '鈴木 花子', role: '検査担当' },
+      { id: uid(), name: '高橋 健', role: '是正処置担当' },
+      { id: uid(), name: '田中 美咲', role: '文書管理担当' }
+    ];
+    var rows = [
+      ['受入検査で寸法公差外れ（φ12.05mm）を検出、選別要否を判定', 'nonconformity', 'urgent', 'doing', '鈴木 花子', -1,
+        'A-2210 外径加工', 'LOT-240612-03', ['不適合', '寸法'],
+        '受入検査で3個/50個が上限公差外れ。全数選別の要否を判定し、結果を仕入先へ連絡する。',
+        [['現品の隔離・識別表示', true], ['全数測定の実施', false], ['仕入先への連絡', false]]],
+      ['ISO9001 内部監査（第2四半期）の実施計画作成', 'audit', 'high', 'doing', '佐藤 一郎', 5, '', '', ['ISO9001', '内部監査'],
+        '監査チェックリストの改訂と被監査部門への日程調整。', [['監査日程の調整', true], ['チェックリスト改訂', false]]],
+      ['ノギス・マイクロメータの定期校正（今月分）', 'calibration', 'normal', 'doing', '田中 美咲', 3, '', '', ['校正', '計測器'],
+        '校正期限が今月の計測器12点を外部校正へ発送し、成績書を受領・保管する。',
+        [['対象計測器の抽出', true], ['校正機関へ発送', true], ['成績書の受領・保管', false]]],
+      ['客先クレーム（表面キズ）に対する是正処置報告書の提出', 'capa', 'high', 'review', '高橋 健', 2,
+        'B-1180 塗装工程', 'LOT-240528-11', ['是正処置', '客先'],
+        '要因分析（なぜなぜ5回）と再発防止策を8D形式でまとめ、係長承認後に客先提出。',
+        [['要因分析', true], ['暫定処置の効果確認', true], ['恒久対策の水平展開', false], ['係長承認', false]]],
+      ['検査基準書 QC-STD-014 の改訂（測定方法の明確化）', 'document', 'normal', 'todo', '田中 美咲', 12, '', '', ['文書管理'],
+        '測定箇所の図示を追加し、旧版の回収記録を残す。', []],
+      ['新入社員向け 外観検査 限度見本教育の実施', 'training', 'low', 'todo', '', 20, '', '', ['教育訓練'],
+        '限度見本を用いた合否判定の教育と、理解度確認テストの実施。', []],
+      ['工程内不良率の月次集計とパレート図作成', 'improvement', 'normal', 'done', '佐藤 一郎', -8, '', '', ['月次報告', 'QC7つ道具'],
+        '不良項目別のパレート図を作成し、上位3項目を改善テーマとして提案する。', []],
+      ['出荷前最終検査（C-3050 / 200個）の立会い', 'inspection', 'high', 'todo', '鈴木 花子', 1,
+        'C-3050 組立', 'LOT-240618-01', ['出荷検査'], '抜取数は AQL 1.0（通常検査 水準II）に従う。', []]
+    ];
+    var at = new Date().toISOString();
+    var tasks = rows.map(function (r, index) {
+      return {
+        id: uid(),
+        code: 'QC-' + String(index + 1).padStart(4, '0'),
+        title: r[0], category: r[1], priority: r[2], status: r[3], assignee: r[4],
+        dueDate: shiftDate(r[5]), productCode: r[6], lotNumber: r[7], tags: r[8], description: r[9],
+        checklist: r[10].map(function (c) { return { id: uid(), text: c[0], done: c[1] }; }),
+        reporter: '初期データ', comments: [], createdAt: at, updatedAt: at,
+        completedAt: r[3] === 'done' ? at : '',
+        history: [{ id: uid(), at: at, actor: '初期データ', message: 'タスクを作成しました' }]
+      };
+    });
+    return { seq: rows.length, members: members, tasks: tasks, sample: true };
+  }
+
+  /* ======================================================= 保存 */
+  function renderDocument(next) {
+    var css = document.getElementById('app-css').textContent;
+    var js = document.getElementById('app-js').textContent;
+    var shell = document.getElementById('app-shell').innerHTML;
+    var json = JSON.stringify(next).replace(/</g, '\\u003c');
+    var close = '<' + '/script>';
+    return [
+      '<!doctype html>',
+      '<html lang="ja">',
+      '<head>',
+      '<meta charset="utf-8">',
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      '<title>' + PAGE_TITLE + '</title>',
+      '<link rel="preconnect" href="https://fonts.googleapis.com">',
+      '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">',
+      '<style id="app-css">' + css + '</style>',
+      '</head>',
+      '<body>',
+      '<template id="app-shell">' + shell + '</template>',
+      '<div id="root"></div>',
+      '<script type="application/json" id="qc-data">' + json + close,
+      '<script id="app-js">' + js + close,
+      '</body>',
+      '</html>'
+    ].join('\n');
+  }
+
+  var publishTimer = null;
+  var publishing = false;
+  var pending = false;
+  var retried = false;
+
+  function persist() {
+    state.sample = false;
+    if (mode === 'shared') {
+      pending = true;
+      clearTimeout(publishTimer);
+      publishTimer = setTimeout(flush, 800);
+      return;
+    }
+    try {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+    } catch (err) {
+      toast('この端末に保存できませんでした（保存領域の空きが不足しています）', true);
+    }
+  }
+
+  function stashView() {
+    try {
+      sessionStorage.setItem(VIEW_KEY, JSON.stringify({
+        view: view,
+        keyword: $('#f-keyword').value,
+        status: $('#f-status').value,
+        category: $('#f-category').value,
+        priority: $('#f-priority').value,
+        assignee: $('#f-assignee').value,
+        overdue: $('#f-overdue').checked,
+        mine: $('#f-mine').checked,
+        sort: sort
+      }));
+    } catch (err) { /* 復元できなくても動作に支障はない */ }
+  }
+
+  function flush() {
+    if (publishing || !pending) return;
+    publishing = true;
+    pending = false;
+    stashView();
+    artifactApi.publish(renderDocument(state)).then(function () {
+      // 公開に成功すると、この画面を含む全員の画面が新しい版に再読み込みされる
+    }, function (err) {
+      publishing = false;
+      onPublishError(err);
+    });
+  }
+
+  function onPublishError(err) {
+    var code = (err && err.code) || 'upstream_error';
+    if (code === 'conflict') {
+      toast('別の人の更新が先に反映されました。最新の内容を読み込みます');
+      return;
+    }
+    if (code === 'rate_limited') {
+      pending = true;
+      clearTimeout(publishTimer);
+      publishTimer = setTimeout(flush, 4000);
+      toast('更新が集中しています。少し待ってからまとめて保存します');
+      return;
+    }
+    if (code === 'upstream_error' && !retried) {
+      retried = true;
+      pending = true;
+      clearTimeout(publishTimer);
+      publishTimer = setTimeout(flush, 1800);
+      return;
+    }
+    if (code === 'too_large') {
+      toast('データが大きすぎて保存できません。完了タスクを CSV に書き出して整理してください', true);
+      return;
+    }
+    // not_writer / not_granted / not_declared など、この閲覧者は共有保存ができない
+    setMode('local');
+    persist();
+    toast('共有データへの書き込み権限がないため、この端末内にのみ保存しました', true);
+  }
+
+  function setMode(next) {
+    mode = next;
+    var node = $('#mode');
+    node.classList.remove('local', 'ro');
+    if (next === 'shared') {
+      node.textContent = '係内で共有中';
+      node.title = '変更はこのページに保存され、閲覧している全員に反映されます';
+      $('#mode-note').textContent = '変更はこのページ自体に保存され、共有相手全員の画面に反映されます。'
+        + 'ページを開き直しても内容は残ります。バックアップは「バックアップ（JSON）」から取得できます。';
+    } else {
+      node.classList.add('local');
+      node.textContent = 'この端末に保存';
+      node.title = 'このブラウザの中だけに保存されます';
+      $('#mode-note').textContent = '共有保存が使えないため、このブラウザの中だけにデータを保存しています。'
+        + '他の人の画面には反映されません。別の PC へ移すときは「バックアップ（JSON）」を書き出してください。';
+    }
+  }
+
+  /* ======================================================= タスク操作 */
+  function record(task, message) {
+    task.history.push({ id: uid(), at: new Date().toISOString(), actor: operator(), message: message });
+  }
+
+  function nextCode() {
+    state.seq = (state.seq || 0) + 1;
+    return 'QC-' + String(state.seq).padStart(4, '0');
+  }
+
+  function parseTags(value) {
+    var out = [];
+    String(value || '').split(/[,、\s]+/).forEach(function (raw) {
+      var tag = raw.trim();
+      if (tag && out.indexOf(tag) === -1 && out.length < 10) out.push(tag);
+    });
+    return out;
+  }
+
+  var TRACKED = [
+    { key: 'status', label: '進捗', list: STATUSES },
+    { key: 'assignee', label: '担当者', list: null },
+    { key: 'priority', label: '優先度', list: PRIORITIES },
+    { key: 'dueDate', label: '期限', list: null },
+    { key: 'category', label: '分類', list: CATEGORIES }
+  ];
+
+  function applyValues(task, values) {
+    var before = {};
+    TRACKED.forEach(function (f) { before[f.key] = task[f.key]; });
+
+    Object.keys(values).forEach(function (key) { task[key] = values[key]; });
+
+    var at = new Date().toISOString();
+    TRACKED.forEach(function (f) {
+      if (before[f.key] === task[f.key]) return;
+      var show = function (v) { return f.list ? labelOf(f.list, v) : (v || '（未設定）'); };
+      record(task, f.label + 'を「' + show(before[f.key]) + '」から「' + show(task[f.key]) + '」に変更しました');
+    });
+    if (before.status !== 'done' && task.status === 'done') task.completedAt = at;
+    if (before.status === 'done' && task.status !== 'done') task.completedAt = '';
+    task.updatedAt = at;
+  }
+
+  function createTask(values) {
+    var at = new Date().toISOString();
+    var task = {
+      id: uid(), code: nextCode(), comments: [], history: [],
+      reporter: operator(), createdAt: at, updatedAt: at,
+      completedAt: values.status === 'done' ? at : ''
+    };
+    Object.keys(values).forEach(function (key) { task[key] = values[key]; });
+    task.history.push({ id: uid(), at: at, actor: operator(), message: 'タスクを作成しました' });
+    state.tasks.push(task);
+    return task;
+  }
+
+  function findTask(id) {
+    for (var i = 0; i < state.tasks.length; i++) if (state.tasks[i].id === id) return state.tasks[i];
+    return null;
+  }
+
+  /* ======================================================= 絞り込み・並べ替え */
+  function visibleTasks() {
+    var keyword = $('#f-keyword').value.trim().toLowerCase();
+    var status = $('#f-status').value;
+    var category = $('#f-category').value;
+    var priority = $('#f-priority').value;
+    var assignee = $('#f-assignee').value;
+    var overdueOnly = $('#f-overdue').checked;
+    var mineOnly = $('#f-mine').checked;
+    var me = $('#operator').value.trim();
+
+    return state.tasks.filter(function (task) {
+      if (status && task.status !== status) return false;
+      if (category && task.category !== category) return false;
+      if (priority && task.priority !== priority) return false;
+      if (assignee === '__none__') { if (task.assignee) return false; }
+      else if (assignee && task.assignee !== assignee) return false;
+      if (overdueOnly && !isOverdue(task)) return false;
+      if (mineOnly && (!me || task.assignee !== me)) return false;
+      if (keyword) {
+        var hay = [task.code, task.title, task.description, task.lotNumber, task.productCode, task.assignee]
+          .concat(task.tags || []).join(' ').toLowerCase();
+        if (hay.indexOf(keyword) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function sorted(tasks) {
+    var key = sort.key;
+    var dir = sort.asc ? 1 : -1;
+    var value = function (task) {
+      if (key === 'priority') return rankOf(PRIORITIES, task.priority);
+      if (key === 'status') return rankOf(STATUSES, task.status);
+      if (key === 'category') return labelOf(CATEGORIES, task.category);
+      if (key === 'dueDate') return task.dueDate || '9999-12-31';
+      return task[key] || '';
+    };
+    return tasks.slice().sort(function (a, b) {
+      var va = value(a);
+      var vb = value(b);
+      if (va === vb) return a.code.localeCompare(b.code);
+      return (va > vb ? 1 : -1) * dir;
+    });
+  }
+
+  function dueNode(task) {
+    var node = el('span', 'due', task.dueDate || '—');
+    if (!task.dueDate || !isOpen(task)) return node;
+    var left = daysLeft(task.dueDate);
+    if (left < 0) {
+      node.className = 'due due-over';
+      node.textContent = task.dueDate + '（' + Math.abs(left) + '日超過）';
+    } else if (left <= 3) {
+      node.className = 'due due-soon';
+      node.textContent = task.dueDate + '（あと' + left + '日）';
+    }
+    return node;
+  }
+
+  /* ======================================================= 計器盤 */
+  function renderGauges() {
+    var open = state.tasks.filter(isOpen);
+    var overdue = state.tasks.filter(isOverdue);
+    var soon = open.filter(function (t) { var n = daysLeft(t.dueDate); return n !== null && n >= 0 && n <= 7; });
+    var unassigned = open.filter(function (t) { return !t.assignee; });
+    var done = state.tasks.filter(function (t) { return t.status === 'done'; });
+    var rate = state.tasks.length ? Math.round((done.length / state.tasks.length) * 100) : 0;
+
+    var cells = [
+      { key: 'open', label: '未完了', value: open.length, note: '全 ' + state.tasks.length + ' 件', color: 'var(--accent)' },
+      { key: 'overdue', label: '期限超過', value: overdue.length, note: '至急対応', color: 'var(--critical)' },
+      { key: 'soon', label: '今週が期限', value: soon.length, note: '7日以内', color: 'var(--warn)' },
+      { key: 'unassigned', label: '担当者未定', value: unassigned.length, note: '割り当て待ち', color: 'var(--st-review)' },
+      { key: 'done', label: '完了率', value: rate + '%', note: '完了 ' + done.length + ' 件', color: 'var(--ok)' }
+    ];
+
+    var host = $('#gauges');
+    host.textContent = '';
+    cells.forEach(function (cell) {
+      var node = el('button', 'gauge');
+      node.type = 'button';
+      node.style.setProperty('--gauge', cell.color);
+      node.setAttribute('aria-pressed', String(cell.key === 'overdue' && $('#f-overdue').checked));
+      node.append(el('div', 'gauge-label', cell.label), el('div', 'gauge-value', String(cell.value)), el('div', 'gauge-note', cell.note));
+      node.addEventListener('click', function () { applyGaugeFilter(cell.key); });
+      host.append(node);
+    });
+  }
+
+  function applyGaugeFilter(key) {
+    resetFilters();
+    if (key === 'overdue') $('#f-overdue').checked = true;
+    if (key === 'done') $('#f-status').value = 'done';
+    if (key === 'open') $('#f-status').value = '';
+    if (key === 'unassigned') $('#f-assignee').value = '__none__';
+    if (key === 'soon') $('#f-status').value = '';
+    switchView('list');
+    if (key === 'soon') {
+      sort = { key: 'dueDate', asc: true };
+      toast('期限の近い順に並べ替えました');
+    }
+    render();
+  }
+
+  /* ======================================================= 集計タブ */
+  function renderBars(sel, rows) {
+    var host = $(sel);
+    host.textContent = '';
+    if (!rows.length) {
+      host.append(el('p', 'empty', 'データがありません'));
+      return;
+    }
+    var max = Math.max.apply(null, rows.map(function (r) { return r.value; }).concat([1]));
+    rows.forEach(function (row) {
+      var line = el('div', 'bar');
+      line.append(el('span', 'bar-label', row.label));
+      var track = el('div', 'bar-track');
+      var fill = el('div', 'bar-fill');
+      fill.style.width = (row.value / max) * 100 + '%';
+      if (row.color) fill.style.background = row.color;
+      track.append(fill);
+      line.append(track, el('span', 'bar-value', String(row.value)));
+      host.append(line);
+    });
+  }
+
+  function renderCharts() {
+    var open = state.tasks.filter(isOpen);
+
+    renderBars('#ch-status', STATUSES.map(function (s) {
+      return {
+        label: s.label,
+        value: state.tasks.filter(function (t) { return t.status === s.id; }).length,
+        color: 'var(--st-' + s.id + ')'
+      };
+    }));
+
+    renderBars('#ch-category', CATEGORIES.map(function (c) {
+      return { label: c.label, value: open.filter(function (t) { return t.category === c.id; }).length };
+    }).filter(function (r) { return r.value > 0; }).sort(function (a, b) { return b.value - a.value; }));
+
+    var names = [];
+    open.forEach(function (t) {
+      var name = t.assignee || '（未割当）';
+      if (names.indexOf(name) === -1) names.push(name);
+    });
+    renderBars('#ch-assignee', names.map(function (name) {
+      return {
+        label: name,
+        value: open.filter(function (t) { return (t.assignee || '（未割当）') === name; }).length,
+        color: name === '（未割当）' ? 'var(--ink-3)' : null
+      };
+    }).sort(function (a, b) { return b.value - a.value; }));
+
+    var host = $('#ch-due');
+    host.textContent = '';
+    var due = open.filter(function (t) { return t.dueDate; })
+      .sort(function (a, b) { return a.dueDate.localeCompare(b.dueDate); }).slice(0, 10);
+    if (!due.length) {
+      host.append(el('p', 'empty', '期限付きの未完了タスクはありません'));
+      return;
+    }
+    due.forEach(function (task) {
+      var row = el('button', 'duerow');
+      row.type = 'button';
+      row.append(badge(PRIORITIES, task.priority, 'pr'), el('span', 'c', task.code), el('span', 't', task.title), dueNode(task));
+      row.addEventListener('click', function () { openTask(task.id); });
+      host.append(row);
+    });
+  }
+
+  /* ======================================================= 一覧タブ */
+  function renderList() {
+    var rows = sorted(visibleTasks());
+    var count = $('#list-count');
+    count.textContent = '';
+    count.append(document.createTextNode('表示 '), el('b', '', String(rows.length)), document.createTextNode(' 件 / 全 '), el('b', '', String(state.tasks.length)), document.createTextNode(' 件'));
+
+    $$('thead th[data-sort]').forEach(function (th) {
+      var mark = th.querySelector('.dir');
+      if (mark) mark.remove();
+      if (th.dataset.sort === sort.key) th.append(el('span', 'dir', sort.asc ? ' ▲' : ' ▼'));
+    });
+
+    var body = $('#rows');
+    body.textContent = '';
+    if (!rows.length) {
+      var tr = el('tr');
+      var td = el('td', 'empty', '条件に合うタスクがありません');
+      td.colSpan = 8;
+      tr.append(td);
+      body.append(tr);
+      return;
+    }
+
+    rows.forEach(function (task) {
+      var tr = el('tr');
+      tr.append(el('td', 'c-code', task.code));
+
+      var title = el('td', 'c-title');
+      title.append(document.createTextNode(task.title));
+      if (task.lotNumber) title.append(el('span', 'tag', 'Lot ' + task.lotNumber));
+      (task.tags || []).forEach(function (tag) { title.append(el('span', 'tag', tag)); });
+      tr.append(title);
+
+      tr.append(el('td', '', labelOf(CATEGORIES, task.category)));
+
+      var pr = el('td');
+      pr.append(badge(PRIORITIES, task.priority, 'pr'));
+      tr.append(pr);
+
+      var st = el('td');
+      st.append(badge(STATUSES, task.status, 'st'));
+      tr.append(st);
+
+      tr.append(el('td', '', task.assignee || '—'));
+
+      var due = el('td', 'c-due');
+      due.append(dueNode(task));
+      tr.append(due);
+
+      var checks = task.checklist || [];
+      var done = checks.filter(function (c) { return c.done; }).length;
+      tr.append(el('td', 'c-prog', checks.length ? done + '/' + checks.length : '—'));
+
+      tr.addEventListener('click', function () { openTask(task.id); });
+      body.append(tr);
+    });
+  }
+
+  /* ======================================================= カンバンタブ */
+  function renderBoard() {
+    var rows = visibleTasks();
+    var host = $('#board');
+    host.textContent = '';
+
+    STATUSES.forEach(function (status) {
+      var col = el('div', 'col');
+      col.dataset.status = status.id;
+
+      var head = el('div', 'col-head');
+      var mark = el('span', 'col-mark');
+      mark.style.background = 'var(--st-' + status.id + ')';
+      var mine = sorted(rows.filter(function (t) { return t.status === status.id; }));
+      head.append(mark, el('span', '', status.label), el('span', 'col-n', mine.length + ' 件'));
+      col.append(head);
+
+      mine.forEach(function (task) { col.append(cardOf(task)); });
+
+      col.addEventListener('dragover', function (event) {
+        event.preventDefault();
+        col.classList.add('over');
+      });
+      col.addEventListener('dragleave', function () { col.classList.remove('over'); });
+      col.addEventListener('drop', function (event) {
+        event.preventDefault();
+        col.classList.remove('over');
+        var task = findTask(event.dataTransfer.getData('text/plain'));
+        if (!task || task.status === status.id) return;
+        applyValues(task, { status: status.id });
+        persist();
+        render();
+        toast(task.code + ' を「' + status.label + '」に移しました');
+      });
+
+      host.append(col);
+    });
+  }
+
+  function cardOf(task) {
+    var card = el('div', 'card');
+    card.draggable = true;
+    card.style.setProperty('--mark', 'var(--pr-' + task.priority + ')');
+    card.append(el('div', 'card-code', task.code), el('div', 'card-title', task.title));
+
+    var meta = el('div', 'card-meta');
+    meta.append(badge(PRIORITIES, task.priority, 'pr'));
+    meta.append(el('span', '', labelOf(CATEGORIES, task.category)));
+    if (task.assignee) meta.append(el('span', 'tag', task.assignee));
+    if (task.dueDate) meta.append(dueNode(task));
+    var checks = task.checklist || [];
+    if (checks.length) {
+      meta.append(el('span', 'tag', checks.filter(function (c) { return c.done; }).length + '/' + checks.length));
+    }
+    card.append(meta);
+
+    card.addEventListener('dragstart', function (event) {
+      event.dataTransfer.setData('text/plain', task.id);
+      event.dataTransfer.effectAllowed = 'move';
+      card.classList.add('drag');
+    });
+    card.addEventListener('dragend', function () { card.classList.remove('drag'); });
+    card.addEventListener('click', function () { openTask(task.id); });
+    return card;
+  }
+
+  /* ======================================================= 設定タブ */
+  function renderMembers() {
+    var host = $('#members');
+    host.textContent = '';
+    if (!state.members.length) {
+      host.append(el('li', 'muted', '担当者が未登録です。まず係のメンバーを追加してください。'));
+      return;
+    }
+    state.members.forEach(function (member) {
+      var row = el('li');
+      row.append(el('b', '', member.name));
+      if (member.role) row.append(el('span', 'role', member.role));
+      var load = state.tasks.filter(function (t) { return t.assignee === member.name && isOpen(t); }).length;
+      row.append(el('span', 'load', '未完了 ' + load + ' 件'));
+      var remove = el('button', 'iconbtn', '×');
+      remove.type = 'button';
+      remove.title = member.name + ' を削除';
+      remove.addEventListener('click', function () {
+        if (!confirm('「' + member.name + '」を担当者マスタから削除します。登録済みタスクの担当者名はそのまま残ります。')) return;
+        state.members = state.members.filter(function (m) { return m.id !== member.id; });
+        persist();
+        render();
+        toast('担当者を削除しました');
+      });
+      row.append(remove);
+      host.append(row);
+    });
+  }
+
+  function fillSelect(select, options, placeholder) {
+    select.textContent = '';
+    if (placeholder !== null) {
+      var blank = el('option', '', placeholder);
+      blank.value = '';
+      select.append(blank);
+    }
+    options.forEach(function (option) {
+      var node = el('option', '', option.label);
+      node.value = option.id;
+      select.append(node);
+    });
+  }
+
+  function renderPeopleLists() {
+    var names = state.members.map(function (m) { return m.name; });
+    state.tasks.forEach(function (t) { if (t.assignee && names.indexOf(t.assignee) === -1) names.push(t.assignee); });
+
+    var list = $('#member-names');
+    list.textContent = '';
+    names.forEach(function (name) {
+      var option = el('option');
+      option.value = name;
+      list.append(option);
+    });
+
+    var select = $('#f-assignee');
+    var previous = select.value;
+    var options = names.map(function (name) { return { id: name, label: name }; });
+    options.push({ id: '__none__', label: '（担当者未定）' });
+    fillSelect(select, options, '担当者: すべて');
+    select.value = options.some(function (o) { return o.id === previous; }) ? previous : '';
+  }
+
+  /* ======================================================= 書き出し */
+  function toCsv() {
+    var head = ['管理番号', '件名', '分類', '優先度', '進捗', '担当者', '起票者', '期限',
+      '製品・工程', 'ロット番号', 'タグ', 'チェック', '詳細', '作成日時', '更新日時', '完了日時'];
+    var esc = function (value) {
+      var text = value === null || value === undefined ? '' : String(value);
+      return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    };
+    var lines = state.tasks.map(function (t) {
+      var checks = t.checklist || [];
+      return [t.code, t.title, labelOf(CATEGORIES, t.category), labelOf(PRIORITIES, t.priority),
+        labelOf(STATUSES, t.status), t.assignee, t.reporter, t.dueDate, t.productCode, t.lotNumber,
+        (t.tags || []).join(' '), checks.length ? checks.filter(function (c) { return c.done; }).length + '/' + checks.length : '',
+        t.description, stamp(t.createdAt), stamp(t.updatedAt), stamp(t.completedAt)].map(esc).join(',');
+    });
+    return '﻿' + [head.join(',')].concat(lines).join('\r\n') + '\r\n';
+  }
+
+  function saveViaBlob(filename, data) {
+    // 共有ページの外（ブラウザで直接開いた場合）はこちらで書き出す
+    var mime = /\.csv$/.test(filename) ? 'text/csv;charset=utf-8'
+      : /\.json$/.test(filename) ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8';
+    var url = URL.createObjectURL(new Blob([data], { type: mime }));
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('書き出しました');
+  }
+
+  function download(filename, data, alternate) {
+    if (!downloadsApi) {
+      saveViaBlob(filename, data);
+      return;
+    }
+    downloadsApi.save({ filename: filename, data: data }).then(function () {
+      toast('書き出しました');
+    }, function (err) {
+      var code = (err && err.code) || 'unavailable';
+      if (code === 'declined') return;
+      if (code === 'extension_not_enabled' && alternate) {
+        download(alternate, data, null);
+        return;
+      }
+      if (code === 'too_large') {
+        toast('データが大きすぎて書き出せませんでした', true);
+        return;
+      }
+      toast('書き出せませんでした（' + code + '）', true);
+    });
+  }
+
+  /* ======================================================= タスク詳細 */
+  function openTask(id) {
+    var task = id ? findTask(id) : null;
+    editing = task ? task.id : null;
+    draftChecks = task ? (task.checklist || []).map(function (c) { return { id: c.id, text: c.text, done: c.done }; }) : [];
+
+    var form = $('#task-form');
+    form.reset();
+    $('#sheet-title').textContent = task ? task.code + '　' + task.title : '新規タスクの登録';
+    $('#delete-task').hidden = !task;
+    $('#log').hidden = !task;
+
+    var v = task || { title: '', description: '', category: 'inspection', priority: 'normal', status: 'todo',
+      assignee: '', dueDate: '', productCode: '', lotNumber: '', tags: [] };
+    form.elements.title.value = v.title;
+    form.elements.description.value = v.description || '';
+    form.elements.category.value = v.category;
+    form.elements.priority.value = v.priority;
+    form.elements.status.value = v.status;
+    form.elements.assignee.value = v.assignee || '';
+    form.elements.dueDate.value = v.dueDate || '';
+    form.elements.productCode.value = v.productCode || '';
+    form.elements.lotNumber.value = v.lotNumber || '';
+    form.elements.tags.value = (v.tags || []).join(', ');
+
+    renderChecks();
+    if (task) renderLog(task);
+
+    $('#modal').hidden = false;
+    setTimeout(function () { form.elements.title.focus(); }, 30);
+  }
+
+  function closeModal() {
+    $('#modal').hidden = true;
+    editing = null;
+    draftChecks = [];
+  }
+
+  function renderChecks() {
+    var host = $('#checks');
+    host.textContent = '';
+    if (!draftChecks.length) {
+      host.append(el('li', 'muted', '（未登録）'));
+      return;
+    }
+    draftChecks.forEach(function (item, index) {
+      var row = el('li', item.done ? 'on' : '');
+      var box = el('input');
+      box.type = 'checkbox';
+      box.checked = item.done;
+      box.addEventListener('change', function () {
+        draftChecks[index].done = box.checked;
+        renderChecks();
+      });
+      var remove = el('button', 'iconbtn', '×');
+      remove.type = 'button';
+      remove.addEventListener('click', function () {
+        draftChecks.splice(index, 1);
+        renderChecks();
+      });
+      row.append(box, el('span', '', item.text), remove);
+      host.append(row);
+    });
+  }
+
+  function renderLog(task) {
+    var notes = $('#notes');
+    notes.textContent = '';
+    if (!task.comments.length) notes.append(el('p', 'muted', 'コメントはまだありません'));
+    task.comments.forEach(function (comment) {
+      var node = el('div', 'note');
+      var head = el('div', 'note-head');
+      head.append(el('b', '', comment.author), el('span', '', stamp(comment.createdAt)));
+      node.append(head, el('div', 'note-body', comment.body));
+      notes.append(node);
+    });
+
+    var hist = $('#hist');
+    hist.textContent = '';
+    task.history.slice().reverse().forEach(function (entry) {
+      var row = el('li');
+      var time = el('time', '', stamp(entry.at));
+      time.dateTime = entry.at;
+      row.append(time, el('span', '', entry.actor + '：' + entry.message));
+      hist.append(row);
+    });
+  }
+
+  function submitTask(event) {
+    event.preventDefault();
+    var form = event.target;
+    var title = form.elements.title.value.trim();
+    if (!title) {
+      toast('件名を入力してください', true);
+      return;
+    }
+    var values = {
+      title: title,
+      description: form.elements.description.value.trim(),
+      category: form.elements.category.value,
+      priority: form.elements.priority.value,
+      status: form.elements.status.value,
+      assignee: form.elements.assignee.value.trim(),
+      dueDate: form.elements.dueDate.value,
+      productCode: form.elements.productCode.value.trim(),
+      lotNumber: form.elements.lotNumber.value.trim(),
+      tags: parseTags(form.elements.tags.value),
+      checklist: draftChecks.map(function (c) { return { id: c.id, text: c.text, done: c.done }; })
+    };
+
+    if (editing) {
+      applyValues(findTask(editing), values);
+      toast('タスクを更新しました');
+    } else {
+      var created = createTask(values);
+      toast(created.code + ' を登録しました');
+    }
+    closeModal();
+    persist();
+    render();
+  }
+
+  /* ======================================================= 画面切り替え */
+  function switchView(next) {
+    view = next;
+    $$('.tab').forEach(function (tab) { tab.setAttribute('aria-selected', String(tab.dataset.view === next)); });
+    $$('.view').forEach(function (section) { section.classList.toggle('is-active', section.id === 'v-' + next); });
+    $('#filters').hidden = next !== 'list' && next !== 'board';
+  }
+
+  function resetFilters() {
+    $('#f-keyword').value = '';
+    $('#f-status').value = '';
+    $('#f-category').value = '';
+    $('#f-priority').value = '';
+    $('#f-assignee').value = '';
+    $('#f-overdue').checked = false;
+    $('#f-mine').checked = false;
+  }
+
+  function render() {
+    renderPeopleLists();
+    renderGauges();
+    if (view === 'board') renderBoard();
+    if (view === 'list') renderList();
+    if (view === 'chart') renderCharts();
+    if (view === 'setup') renderMembers();
+  }
+
+  /* ======================================================= 起動 */
+  function bind() {
+    $$('.tab').forEach(function (tab) {
+      tab.addEventListener('click', function () { switchView(tab.dataset.view); render(); });
+    });
+
+    $('#new-task').addEventListener('click', function () { openTask(null); });
+    $('#task-form').addEventListener('submit', submitTask);
+
+    $('#modal').addEventListener('click', function (event) {
+      if (event.target.hasAttribute('data-close')) closeModal();
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !$('#modal').hidden) closeModal();
+    });
+
+    $('#delete-task').addEventListener('click', function () {
+      var task = findTask(editing);
+      if (!task || !confirm(task.code + '「' + task.title + '」を削除します。元に戻せません。よろしいですか？')) return;
+      state.tasks = state.tasks.filter(function (t) { return t.id !== task.id; });
+      closeModal();
+      persist();
+      render();
+      toast('タスクを削除しました');
+    });
+
+    var addCheck = function () {
+      var input = $('#check-input');
+      var text = input.value.trim();
+      if (!text) return;
+      draftChecks.push({ id: uid(), text: text, done: false });
+      input.value = '';
+      renderChecks();
+      input.focus();
+    };
+    $('#check-add').addEventListener('click', addCheck);
+    $('#check-input').addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') { event.preventDefault(); addCheck(); }
+    });
+
+    $('#note-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      var input = event.target.elements.body;
+      var body = input.value.trim();
+      var task = findTask(editing);
+      if (!body || !task) return;
+      task.comments.push({ id: uid(), author: operator(), body: body, createdAt: new Date().toISOString() });
+      task.updatedAt = new Date().toISOString();
+      input.value = '';
+      renderLog(task);
+      persist();
+      render();
+    });
+
+    $('#member-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      var form = event.target;
+      var name = form.elements.name.value.trim();
+      if (!name) return;
+      if (state.members.some(function (m) { return m.name === name; })) {
+        toast('「' + name + '」は既に登録されています', true);
+        return;
+      }
+      state.members.push({ id: uid(), name: name, role: form.elements.role.value.trim() });
+      form.reset();
+      persist();
+      render();
+      toast('担当者を追加しました');
+    });
+
+    ['#f-keyword', '#f-status', '#f-category', '#f-priority', '#f-assignee', '#f-overdue', '#f-mine']
+      .forEach(function (sel) { $(sel).addEventListener('input', render); });
+
+    $('#f-reset').addEventListener('click', function () { resetFilters(); render(); });
+
+    $$('thead th[data-sort]').forEach(function (th) {
+      th.addEventListener('click', function () {
+        var key = th.dataset.sort;
+        sort = { key: key, asc: sort.key === key ? !sort.asc : true };
+        renderList();
+      });
+    });
+
+    $('#operator').addEventListener('change', function () {
+      try { localStorage.setItem(USER_KEY, $('#operator').value.trim()); } catch (err) { /* 保存できなくても操作は続けられる */ }
+      render();
+    });
+
+    // ファイル名は ASCII にする。Chromium は非 ASCII の download 属性を落として
+    // 拡張子なしの "download" にしてしまい、Excel から開けなくなる。
+    $('#dl-csv').addEventListener('click', function () {
+      var day = today();
+      download('qc-tasks-' + day + '.csv', toCsv(), 'qc-tasks-' + day + '.txt');
+    });
+    $('#dl-json').addEventListener('click', function () {
+      download('qc-tasks-backup-' + today() + '.json', JSON.stringify(state, null, 2), null);
+    });
+
+    $('#clear-all').addEventListener('click', function () {
+      if (!confirm('登録されているタスクと担当者をすべて削除して、空の状態にします。元に戻せません。よろしいですか？')) return;
+      state = { seq: 0, members: [], tasks: [], sample: false };
+      persist();
+      render();
+      toast('空にしました。担当者の登録から始めてください');
+    });
+  }
+
+  function restoreView() {
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(VIEW_KEY) || 'null'); } catch (err) { saved = null; }
+    if (!saved) return;
+    $('#f-keyword').value = saved.keyword || '';
+    $('#f-status').value = saved.status || '';
+    $('#f-category').value = saved.category || '';
+    $('#f-priority').value = saved.priority || '';
+    $('#f-assignee').value = saved.assignee || '';
+    $('#f-overdue').checked = !!saved.overdue;
+    $('#f-mine').checked = !!saved.mine;
+    if (saved.sort) sort = saved.sort;
+    if (saved.view) switchView(saved.view);
+  }
+
+  function loadState() {
+    var embedded = {};
+    try { embedded = JSON.parse(document.getElementById('qc-data').textContent) || {}; } catch (err) { embedded = {}; }
+
+    if (embedded.tasks) return embedded;              // 共有データが入っている
+    if (mode === 'local') {
+      var saved = null;
+      try { saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); } catch (err) { saved = null; }
+      if (saved && saved.tasks) return saved;
+    }
+    return sampleState();                             // 初回はサンプルを表示する
+  }
+
+  function start() {
+    document.getElementById('root').append(document.getElementById('app-shell').content.cloneNode(true));
+
+    fillSelect($('#f-status'), STATUSES, '進捗: すべて');
+    fillSelect($('#f-category'), CATEGORIES, '分類: すべて');
+    fillSelect($('#f-priority'), PRIORITIES, '優先度: すべて');
+    var form = $('#task-form');
+    fillSelect(form.elements.category, CATEGORIES, null);
+    fillSelect(form.elements.priority, PRIORITIES, null);
+    fillSelect(form.elements.status, STATUSES, null);
+
+    try { $('#operator').value = localStorage.getItem(USER_KEY) || ''; } catch (err) { /* 匿名のまま使える */ }
+
+    bind();
+    setMode(mode);
+
+    var ready = (window.claude && typeof window.claude.use === 'function')
+      ? Promise.all([window.claude.use('artifact'), window.claude.use('downloads')])
+      : Promise.resolve([null, null]);
+
+    ready.then(function (parts) {
+      artifactApi = parts[0];
+      downloadsApi = parts[1];
+      setMode(artifactApi ? 'shared' : 'local');
+      state = loadState();
+      restoreView();
+      render();
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+</body>
+</html>
