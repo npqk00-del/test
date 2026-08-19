@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>品質管理係 タスク管理</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>✅</text></svg>" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark">QC</span>
+      <div>
+        <h1>品質管理係 タスク管理</h1>
+        <p class="brand-sub">検査・不適合・是正処置の進捗を係内で共有します</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <label class="user-picker">
+        <span>操作者</span>
+        <input id="currentUser" type="text" list="memberNames" placeholder="氏名を入力" autocomplete="off" />
+      </label>
+      <button id="newTaskBtn" class="btn btn-primary" type="button">＋ 新規タスク</button>
+    </div>
+  </header>
+
+  <datalist id="memberNames"></datalist>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab is-active" data-view="dashboard" role="tab" type="button">ダッシュボード</button>
+    <button class="tab" data-view="list" role="tab" type="button">タスク一覧</button>
+    <button class="tab" data-view="board" role="tab" type="button">カンバン</button>
+    <button class="tab" data-view="settings" role="tab" type="button">設定</button>
+  </nav>
+
+  <main id="main">
+    <!-- ダッシュボード -->
+    <section id="view-dashboard" class="view is-active">
+      <div id="kpiCards" class="kpi-grid"></div>
+      <div class="panel-grid">
+        <section class="panel">
+          <h2>ステータス別</h2>
+          <div id="statusChart" class="bar-chart"></div>
+        </section>
+        <section class="panel">
+          <h2>分類別（未完了）</h2>
+          <div id="categoryChart" class="bar-chart"></div>
+        </section>
+        <section class="panel">
+          <h2>担当者別の負荷（未完了）</h2>
+          <div id="assigneeChart" class="bar-chart"></div>
+        </section>
+        <section class="panel panel-wide">
+          <h2>期限が近い / 超過しているタスク</h2>
+          <div id="dueSoonList" class="mini-list"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- 一覧 -->
+    <section id="view-list" class="view">
+      <div id="filterBar" class="filter-bar">
+        <input id="filterKeyword" class="input" type="search" placeholder="キーワード（番号・タイトル・ロット・タグ）" />
+        <select id="filterStatus" class="input"></select>
+        <select id="filterCategory" class="input"></select>
+        <select id="filterPriority" class="input"></select>
+        <select id="filterAssignee" class="input"></select>
+        <label class="check"><input id="filterOverdue" type="checkbox" /> 期限超過のみ</label>
+        <label class="check"><input id="filterMine" type="checkbox" /> 自分の担当のみ</label>
+        <button id="resetFilter" class="btn btn-ghost" type="button">条件クリア</button>
+      </div>
+      <div class="table-meta"><span id="listCount"></span></div>
+      <div class="table-wrap">
+        <table class="task-table">
+          <thead>
+            <tr>
+              <th data-sort="code">番号</th>
+              <th data-sort="title">タイトル</th>
+              <th data-sort="category">分類</th>
+              <th data-sort="priority">優先度</th>
+              <th data-sort="status">ステータス</th>
+              <th data-sort="assignee">担当者</th>
+              <th data-sort="dueDate">期限</th>
+              <th>進捗</th>
+            </tr>
+          </thead>
+          <tbody id="taskTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- カンバン -->
+    <section id="view-board" class="view">
+      <p class="hint">カードをドラッグして別の列に移すとステータスが変わります。</p>
+      <div id="board" class="board"></div>
+    </section>
+
+    <!-- 設定 -->
+    <section id="view-settings" class="view">
+      <div class="panel-grid">
+        <section class="panel">
+          <h2>担当者マスタ</h2>
+          <form id="memberForm" class="inline-form">
+            <input name="name" class="input" type="text" placeholder="氏名" required />
+            <input name="role" class="input" type="text" placeholder="役割（例: 検査担当）" />
+            <button class="btn btn-primary" type="submit">追加</button>
+          </form>
+          <ul id="memberList" class="member-list"></ul>
+        </section>
+        <section class="panel">
+          <h2>データ出力</h2>
+          <p class="muted">月次報告や記録保管用にダウンロードできます。CSV は Excel でそのまま開けます。</p>
+          <div class="button-row">
+            <a class="btn" href="/api/export?format=csv">CSV をダウンロード</a>
+            <a class="btn" href="/api/export?format=json">JSON バックアップ</a>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>使い方</h2>
+          <ol class="help-list">
+            <li>画面右上に自分の氏名を入力します（変更履歴に記録されます）。</li>
+            <li>「＋ 新規タスク」から検査・不適合・是正処置などを登録します。</li>
+            <li>カンバンでカードを動かすか、詳細画面でステータスを更新します。</li>
+            <li>対応内容はコメントに残すと、係内での引き継ぎがスムーズです。</li>
+          </ol>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- タスク詳細 / 編集 -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-body" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 id="modalTitle">タスク</h2>
+        <button class="icon-btn" type="button" data-close="1" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-content">
+        <form id="taskForm" class="task-form">
+          <input type="hidden" name="id" />
+          <label class="field field-full">
+            <span>タイトル <em>必須</em></span>
+            <input name="title" class="input" type="text" maxlength="200" required />
+          </label>
+          <label class="field"><span>分類</span><select name="category" class="input"></select></label>
+          <label class="field"><span>優先度</span><select name="priority" class="input"></select></label>
+          <label class="field"><span>ステータス</span><select name="status" class="input"></select></label>
+          <label class="field"><span>担当者</span><input name="assignee" class="input" type="text" list="memberNames" autocomplete="off" /></label>
+          <label class="field"><span>期限</span><input name="dueDate" class="input" type="date" /></label>
+          <label class="field"><span>製品・工程</span><input name="productCode" class="input" type="text" /></label>
+          <label class="field"><span>ロット番号</span><input name="lotNumber" class="input" type="text" /></label>
+          <label class="field"><span>タグ（カンマ区切り）</span><input name="tags" class="input" type="text" /></label>
+          <label class="field field-full">
+            <span>詳細・処置内容</span>
+            <textarea name="description" class="input" rows="4" maxlength="4000"></textarea>
+          </label>
+          <div class="field field-full">
+            <span class="field-label">チェックリスト</span>
+            <ul id="checklistEditor" class="checklist"></ul>
+            <div class="inline-form">
+              <input id="checklistInput" class="input" type="text" placeholder="項目を追加（例: 現品確認）" />
+              <button id="checklistAdd" class="btn btn-ghost" type="button">追加</button>
+            </div>
+          </div>
+          <div class="form-actions field-full">
+            <button id="deleteTaskBtn" class="btn btn-danger" type="button" hidden>削除</button>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost" type="button" data-close="1">キャンセル</button>
+            <button class="btn btn-primary" type="submit">保存</button>
+          </div>
+        </form>
+
+        <section id="activitySection" class="activity" hidden>
+          <h3>コメント</h3>
+          <div id="commentList" class="comment-list"></div>
+          <form id="commentForm" class="inline-form">
+            <input name="body" class="input" type="text" placeholder="対応状況や申し送りを記録" required />
+            <button class="btn" type="submit">投稿</button>
+          </form>
+          <h3>変更履歴</h3>
+          <ul id="historyList" class="history-list"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>

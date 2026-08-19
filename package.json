@@ -1,0 +1,16 @@
+{
+  "name": "qc-task-board",
+  "version": "1.0.0",
+  "description": "品質管理係向け タスク管理アプリ（外部依存なし・Node標準モジュールのみ）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node scripts/seed.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "private": true,
+  "license": "UNLICENSED"
+}
