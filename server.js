@@ -1,6 +1,8 @@
 'use strict';
 
 const http = require('node:http');
+const os = require('node:os');
+const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const store = require('./lib/store');
@@ -184,13 +186,67 @@ const server = http.createServer((req, res) => {
   });
 });
 
-if (require.main === module) {
+/** 係内共有用に、この PC の LAN 側 IP アドレスを返す。 */
+function lanAddresses() {
+  const found = [];
+  for (const entries of Object.values(os.networkInterfaces())) {
+    for (const entry of entries || []) {
+      if (entry.family === 'IPv4' && !entry.internal) found.push(entry.address);
+    }
+  }
+  return found;
+}
+
+/** 起動直後に既定のブラウザを開く（ダブルクリック起動用）。 */
+function openBrowser(url) {
+  const command = process.platform === 'win32' ? 'cmd'
+    : process.platform === 'darwin' ? 'open'
+      : 'xdg-open';
+  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
+  try {
+    const child = spawn(command, args, { detached: true, stdio: 'ignore' });
+    child.on('error', () => {});
+    child.unref();
+  } catch {
+    // ブラウザを開けなくてもサーバーは動くので無視する
+  }
+}
+
+function start() {
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error('');
+      console.error(`【エラー】ポート ${PORT} は既に使われています。`);
+      console.error('  ・アプリを二重に起動していないか確認してください。');
+      console.error('    （すでに起動中の場合は http://localhost:' + PORT + ' をブラウザで開けば使えます）');
+      console.error('  ・別のソフトが使っている場合は、別のポートで起動してください。');
+      console.error(`    例: PORT=8080 node server.js`);
+    } else {
+      console.error('【エラー】サーバーを起動できませんでした:', err.message);
+    }
+    process.exitCode = 1;
+  });
+
   server.listen(PORT, HOST, () => {
-    console.log('品質管理係 タスク管理アプリを起動しました');
-    console.log(`  URL       : http://localhost:${PORT}`);
-    console.log(`  データ保存 : ${store.DATA_FILE}`);
-    console.log('  停止      : Ctrl + C');
+    console.log('===================================================');
+    console.log(' 品質管理係 タスク管理アプリを起動しました');
+    console.log('===================================================');
+    console.log('');
+    console.log(`  この PC で使う   : http://localhost:${PORT}`);
+    for (const address of lanAddresses()) {
+      console.log(`  他の PC から使う : http://${address}:${PORT}`);
+    }
+    console.log('');
+    console.log(`  データの保存先   : ${store.DATA_FILE}`);
+    console.log('');
+    console.log('  終了するときは、この画面で Ctrl + C を押すか');
+    console.log('  この画面（黒い画面）を閉じてください。');
+    console.log('');
+
+    if (process.env.QC_OPEN_BROWSER === '1') openBrowser(`http://localhost:${PORT}`);
   });
 }
+
+if (require.main === module) start();
 
 module.exports = server;

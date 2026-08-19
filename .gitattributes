@@ -1,0 +1,4 @@
+# Windows 用バッチファイルは Shift_JIS + CRLF のまま保持する（文字化け防止）
+*.bat -text
+# Mac 用スクリプトは LF のまま保持する
+*.command text eol=lf
