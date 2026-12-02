@@ -1,5 +1,5 @@
 /**
- * 提出資料（ミルシート・SDS・重量測定）整理ツール  Google Apps Script 版
+ * 提出資料（ミルシート・SDS）整理ツール  Google Apps Script 版
  *
  * Google ドライブの「SDSミルシート」フォルダ（サブフォルダを含む）にあるファイルを
  *   1) 一覧（台帳）にして、部番・資料の種類・日付をファイル名から自動で読み取る
@@ -26,7 +26,8 @@ var 列 = ['元のファイル名', '元の場所', '部番', '資料の種類',
 var C = {};
 列.forEach(function (name, i) { C[name] = i + 1; });
 
-var 種類 = { SDS: 'SDS', ミルシート: 'ミルシート', 重量: '重量測定' };
+var 種類 = { SDS: 'SDS', ミルシート: 'ミルシート' };
+var 部番の形 = /^[A-Z]{2}[0-9]{3}$/;   // 英字2文字＋数字3桁
 var 要確認 = '要確認';
 
 // ===== メニュー ================================================================
@@ -55,8 +56,15 @@ function 台帳を作る() {
   var rows = [];
   var 開始 = Date.now();
   var 途中終了 = false;
-  (function walk(folder, path) {
+  // skip[i] が true のフォルダ名は部番の手がかりにしない
+  (function walk(folder, path, skip) {
     if (途中終了) return;
+    var subList = [], subs = folder.getFolders();
+    while (subs.hasNext()) subList.push(subs.next());
+    if (path.length > 1) {
+      skip = skip.slice();
+      skip[skip.length - 1] = まとめフォルダか(path[path.length - 1], subList.map(function (x) { return x.getName(); }));
+    }
     var files = folder.getFiles();
     while (files.hasNext()) {
       if (Date.now() - 開始 > 設定.一回の処理時間_秒 * 1000) { 途中終了 = true; return; }
@@ -65,18 +73,22 @@ function 台帳を作る() {
       if (既存[id]) continue;
       var name = f.getName();
       if (除外するか(name)) continue;
-      var r = ファイル名を解析(name, path, f.getLastUpdated());
-      rows.push([name, path.join(' / '), r.部番, r.種類, r.日付, r.日付の根拠, '',
-                 r.要確認 ? 要確認 : '', r.メモ,
-                 リンク(f.getUrl(), '開く'), '', id]);
+      var r = ファイル名を解析(name, path, f.getLastUpdated(), skip);
+      // 部番が複数書いてあるファイルは、部番ごとに 1 行ずつ（＝部番ごとに別々にコピー）
+      var 一覧 = r.部番一覧.length ? r.部番一覧 : [''];
+      一覧.forEach(function (部番) {
+        var メモ = r.メモ;
+        if (一覧.length > 1) メモ = (メモ ? メモ + ' / ' : '') + '複数部番（' + 一覧.join('・') + '）を分けて保管';
+        rows.push([name, path.join(' / '), 部番, r.種類, r.日付, r.日付の根拠, '',
+                   r.対象外 ? '対象外' : (r.要確認 ? 要確認 : ''), メモ,
+                   リンク(f.getUrl(), '開く'), '', id]);
+      });
     }
-    var subs = folder.getFolders();
-    while (subs.hasNext()) {
-      var sub = subs.next();
-      walk(sub, path.concat([sub.getName()]));
+    for (var k = 0; k < subList.length; k++) {
+      walk(subList[k], path.concat([subList[k].getName()]), skip.concat([false]));
       if (途中終了) return;
     }
-  })(root, [root.getName()]);
+  })(root, [root.getName()], [true]);
 
   if (rows.length) {
     var start = sheet.getLastRow() + 1;
@@ -120,7 +132,13 @@ function 集約フォルダにコピー() {
     if (状態 === '済') continue;
     if (状態 === 要確認 || 状態 === '対象外') { skipped++; continue; }
     var base = String(row[C['新しいファイル名'] - 1]).trim();
-    if (!base) { skipped++; continue; }
+    var 部番 = String(row[C['部番'] - 1]).trim().toUpperCase();
+    var 種 = String(row[C['資料の種類'] - 1]).trim();
+    if (!base || !部番の形.test(部番) || (種 !== 種類.SDS && 種 !== 種類.ミルシート)) {
+      // 部番は「英字2文字＋数字3桁」を1つだけ、種類は SDS かミルシートのときだけコピーする
+      sheet.getRange(i + 2, C['状態']).setValue(要確認);
+      skipped++; continue;
+    }
     if (Date.now() - 開始 > 設定.一回の処理時間_秒 * 1000) { 途中終了 = true; break; }
 
     var src = DriveApp.getFileById(row[C['fileId'] - 1]);
@@ -163,13 +181,14 @@ function 正規化(s) {
 }
 
 /**
- * 部番を抜き出す。英字1〜2文字＋数字3〜4桁（IS855, TG054, EG0231, J4736 など）。
+ * 部番を抜き出す。英字2文字＋数字3桁（IS855, TG054 など）。
  * 前後が英数字のもの（SUS304, UL1430AWG24, C2700W など）は材料記号なので拾わない。
  */
 function 部番を探す(text) {
   var t = 正規化(text).toUpperCase()
     // TG086TG087 のようにくっついた部番を分ける
-    .replace(/([0-9]{3,4})(?=[A-Z]{1,2}[0-9]{3,4}(?![A-Z0-9]))/g, '$1 ');
+    .replace(/((?:^|[^A-Z0-9])[A-Z]{2}[0-9]{3})(?=[A-Z]{2}[0-9]{3})/g, '$1 ')
+    .replace(/((?:^|[^A-Z0-9])[A-Z]{2}[0-9]{3})(?=[A-Z]{2}[0-9]{3})/g, '$1 ');
   // 「(TX745)ZB159ミルシート」のように先頭がカッコ書きなら、カッコ内だけを部番とみなす
   if (/^\s*[(\[【]/.test(t)) {
     var inside = [], b, br = /[(\[【]([^)\]】]*)[)\]】]/g;
@@ -181,12 +200,10 @@ function 部番を探す(text) {
 }
 
 function 部番を探す_本体(t) {
-  var re = /(^|[^A-Z0-9])([A-Z]{1,2}[0-9]{3,4})(?![A-Z0-9])/g;
+  var re = /(^|[^A-Z0-9])([A-Z]{2}[0-9]{3})(?![A-Z0-9])/g;
   var found = [], m;
   while ((m = re.exec(t)) !== null) {
     var p = m[2];
-    if (/^(SDS|PDF|XLS|JIS|ENG)$/.test(p)) continue;
-    if (/^M[0-9]/.test(p)) continue;              // M3, M4X20 などのねじ寸法
     if (found.indexOf(p) < 0) found.push(p);
     re.lastIndex = m.index + m[0].length;
   }
@@ -195,10 +212,15 @@ function 部番を探す_本体(t) {
 
 function 種類を判定(text) {
   var t = 正規化(text).toUpperCase();
-  if (/重量|質量|計量|WEIGHT/.test(t)) return 種類.重量;
-  if (/ミルシ.?ト|MILL ?SHEET|材料証明|検査証明|鋼材検査/.test(t)) return 種類.ミルシート;
+  if (/ミルシ.?ト|ミル(?![ァ-ヶー])|MILL ?SHEET|材料証明|材質証明|検査証明|鋼材検査/.test(t)) return 種類.ミルシート;
   if (/SDS|安全データ/.test(t)) return 種類.SDS;
   return '';
+}
+
+/** SDS・ミルシート以外の資料（環境調査・保証書など）。種類が読めず、これに当たれば「対象外」にする */
+function その他の資料か(text) {
+  var t = 正規化(text).toUpperCase();
+  return /CHEMSHERPA|SHAI|SHCI|ROHS|REACH|POPS|PFAS|MCCP|WEEE|不使用|保証書|証明書依頼|調査|依頼|成分表|試験成績|成績書|SGS|棚卸|伝票|日程|構造図|図面|カタログ|お知らせ|施工要領|PCD|ICP|分析/.test(t);
 }
 
 function 有効な日付(y, m, d) {
@@ -242,20 +264,24 @@ function 日付を文字に(d) {
  * @param {string[]} path ルートからのフォルダ名の並び
  * @param {Date} updated ファイルの最終更新日
  */
-function ファイル名を解析(name, path, updated) {
+function ファイル名を解析(name, path, updated, skip) {
   var stem = name.replace(/\.[^.]+$/, '');
   var folders = path.slice(1).reverse();   // ルート（SDSミルシート）自体は見ない
+  var skips = (skip || []).slice(1).reverse();
   var メモ = [];
 
   var 部番 = 部番を探す(stem);
   if (!部番.length) {
-    for (var i = 0; i < folders.length && !部番.length; i++) 部番 = 部番を探す(folders[i]);
+    for (var i = 0; i < folders.length && !部番.length; i++) {
+      if (!skips[i]) 部番 = 部番を探す(folders[i]);
+    }
     if (部番.length) メモ.push('部番はフォルダ名から');
   }
-  if (部番.length > 3) { メモ.push('部番が多いので先頭3つだけ: ' + 部番.join(',')); 部番 = 部番.slice(0, 3); }
 
   var 種 = 種類を判定(stem);
-  if (!種) {
+  var その他 = その他の資料か(stem) || /^\.(shai|shci)$/.test(拡張子(name));
+  if (その他 && (!種 || /依頼|調査|リスト|一覧|棚卸|伝票/.test(正規化(stem)))) 種 = '';
+  if (!種 && !その他) {
     for (var j = 0; j < folders.length && !種; j++) 種 = 種類を判定(folders[j]);
     if (種) メモ.push('種類はフォルダ名から');
   }
@@ -266,14 +292,30 @@ function ファイル名を解析(name, path, updated) {
     根拠 = updated ? '更新日' : '';
   }
 
+  var 対象外 = !種 && その他;
+  if (対象外) メモ.push('SDS・ミルシート以外の資料とみなしました');
+
   return {
-    部番: 部番.join('-'),
+    対象外: 対象外,
+    部番一覧: 部番,
     種類: 種,
     日付: 日付,
     日付の根拠: 根拠,
     要確認: !部番.length || !種,
     メモ: メモ.join(' / ')
   };
+}
+
+/**
+ * 「TG088」のように、中に別の部番のフォルダを抱えた“まとめ”フォルダかどうか。
+ * まとめフォルダの名前は、その中のファイルの部番の手がかりにしない。
+ */
+function まとめフォルダか(folderName, subNames) {
+  var own = 部番を探す(folderName);
+  if (!own.length) return false;
+  return subNames.some(function (n) {
+    return 部番を探す(n).some(function (p) { return own.indexOf(p) < 0; });
+  });
 }
 
 function 除外するか(name) {
@@ -313,7 +355,7 @@ function 台帳シートを用意(ss) {
     sheet.getRange('C:C').setNumberFormat('@');
     sheet.getRange('E:E').setNumberFormat('@');   // 20250710 を数値にしない
     var rule = SpreadsheetApp.newDataValidation()
-      .requireValueInList([種類.SDS, 種類.ミルシート, 種類.重量, 'その他'], true).setAllowInvalid(true).build();
+      .requireValueInList([種類.ミルシート, 種類.SDS], true).setAllowInvalid(true).build();
     sheet.getRange(2, C['資料の種類'], 5000, 1).setDataValidation(rule);
     var 状態rule = SpreadsheetApp.newDataValidation()
       .requireValueInList(['', 要確認, '対象外', '済'], true).setAllowInvalid(true).build();
@@ -343,7 +385,7 @@ function 集約フォルダを用意() {
 function 重複に印をつける(sheet) {
   var n = sheet.getLastRow() - 1;
   if (n < 1) return;
-  var names = sheet.getRange(2, 1, n, 1).getValues();
+  var names = sheet.getRange(2, 1, n, 3).getValues().map(function (r) { return [r[0] + '|' + r[2]]; });
   var memo = sheet.getRange(2, C['メモ'], n, 1).getValues();
   var 状態 = sheet.getRange(2, C['状態'], n, 1).getValues();
   var seen = {};
@@ -370,5 +412,5 @@ function リンク(url, label) {
 // Node.js での単体テスト用（Apps Script では無視される）
 if (typeof module !== 'undefined') {
   module.exports = { 部番を探す: 部番を探す, 種類を判定: 種類を判定, 日付を探す: 日付を探す,
-                     ファイル名を解析: ファイル名を解析, 除外するか: 除外するか, 空いている名前: 空いている名前 };
+                     ファイル名を解析: ファイル名を解析, まとめフォルダか: まとめフォルダか, 除外するか: 除外するか, 空いている名前: 空いている名前 };
 }
